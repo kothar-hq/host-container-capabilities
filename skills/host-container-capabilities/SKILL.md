@@ -84,6 +84,9 @@ podman run --rm --name agent-lint-3f9a \
 Without `--userns=keep-id`, a rootless Podman can't read the project under `:ro,Z`. The `:Z` is needed on SELinux hosts. With a plain `--volume "$PWD:/src:ro"` on Fedora, actionlint fails with `permission denied` reading `.github/workflows`.
 
 - **Podman takes the same arguments** as docker for everything this skill does (`run`, `build`, `ps`, `images`, `rm`, `rmi`, `--label`, `--filter label=`). Give images their full name (`docker.io/rhysd/actionlint:1.7.12`): Podman may not search Docker Hub for a short name.
+- **Name the registry in every image.** Podman refuses a short name (`httpd:2.4-alpine`) unless `registries.conf` lists `unqualified-search-registries`. Without a terminal it fails with `short-name resolution enforced but cannot prompt without a TTY`. Use `docker.io/library/httpd:2.4-alpine` in `FROM` and in `run`, and `ghcr.io/...` for GitHub Container Registry images.
+- **A rootless container cannot bind ports below 1024.** Listen on a high port inside the container (for example 8080) and map it on the host (`-p 8080:8080`). A container that tries port 80 exits with `(13)Permission denied: make_sock: could not bind to address`.
+- **A web server in a rootless container cannot write its log directory.** Apache writes its pid file and its cgid socket under `logs/`. Make that directory writable in the image, or load `mod_cgi` instead of `mod_cgid`, which needs no socket. Use `--userns=keep-id` (section 3) so the mounted site stays readable. Without it, the server answers `403 Forbidden` on every path.
 - **Files written to a bind mount should belong to the user.** Which flag does that depends on the engine:
 
   | `kind` | `rootless` | Flag |
