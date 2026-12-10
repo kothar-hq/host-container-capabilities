@@ -11,27 +11,34 @@ Coding agents run on Windows hosts (some with WSL), on Linux and macOS, inside W
 
 The report is cached per project for 24 hours.
 
+The package also has a second skill, **host-container-cleanup**, for when the user asks to free disk space on a Windows host. It prunes dangling images on the Windows engine and in WSL distros' own Docker, and compacts WSL disk images. Each step runs only when its engine or disk image is there (and, for compacting, when the session is elevated), and the script asks before every change. See [its SKILL.md](skills/host-container-cleanup/SKILL.md).
+
 ## Install
 
 With the [skills CLI](https://skills.sh), from GitHub:
 
+The repository has two skills: `host-container-capabilities` and `host-container-cleanup`. Without a flag, the skills CLI asks which to install.
+
 ```sh
-npx skills add kothar-hq/host-container-capabilities
+npx skills add kothar-hq/host-container-capabilities --list                                # list them
+npx skills add kothar-hq/host-container-capabilities --skill host-container-capabilities  # just the probe
+npx skills add kothar-hq/host-container-capabilities --all                                # both, no prompts
 ```
 
 From npm, with the installer in the package:
 
 ```sh
-npx @kothar-hq/host-container-capabilities install            # into ./.claude/skills
+npx @kothar-hq/host-container-capabilities install            # both skills, into ./.claude/skills
 npx @kothar-hq/host-container-capabilities install --global   # into ~/.claude/skills
 npx @kothar-hq/host-container-capabilities install --dir .agents/skills
+npx @kothar-hq/host-container-capabilities install --skill host-container-capabilities   # just one
 ```
 
 Or as a dev dependency, synced by the skills CLI:
 
 ```sh
 npm install --save-dev @kothar-hq/host-container-capabilities
-npx skills experimental_sync
+npx skills sync    # links both skills; add --exclude @kothar-hq/host-container-capabilities#host-container-cleanup to skip one
 ```
 
 Then add `.claude/*.local.json` to the project's `.gitignore`: the probe caches its report in `.claude/host-container-capabilities.<platform>.local.json`.
@@ -46,6 +53,12 @@ sh .claude/skills/host-container-capabilities/scripts/host-capabilities.sh
 
 ```pwsh
 .claude/skills/host-container-capabilities/scripts/Get-HostCapabilities.ps1 -AsJson
+```
+
+To free disk space (Windows, PowerShell 7; preview with `-WhatIf` first):
+
+```pwsh
+.claude/skills/host-container-cleanup/scripts/Invoke-HostContainerCleanup.ps1 -All -WhatIf
 ```
 
 [SKILL.md](skills/host-container-capabilities/SKILL.md) describes the report's fields, the routing rules, the naming and labelling convention, and the per-host overrides file.

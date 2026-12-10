@@ -87,7 +87,7 @@ docker ps -aq --filter label=<policy.sessionLabelKey>=<tag> | xargs -r docker rm
 docker images -q --filter label=<policy.sessionLabelKey>=<tag> | xargs -r docker rmi
 ```
 
-Never `docker system prune`, `docker image prune` or `docker builder prune` on a shared host.
+Never `docker system prune`, `docker image prune` or `docker builder prune` on a shared host. When the user asks to free disk space taken by images or WSL disk images, use the host-container-cleanup skill.
 
 ## 5. When an engine is missing
 

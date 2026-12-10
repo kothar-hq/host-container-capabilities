@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Increments the version in package.json, skills/host-container-capabilities/SKILL.md,
+// Increments the version in package.json, every skills/*/SKILL.md,
 // and CHANGELOG.md, then creates and checks out a release/vX.Y.Z branch.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -46,7 +46,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
 
     const pkgPath = join(root, 'package.json');
-    const skillPath = join(root, 'skills', 'host-container-capabilities', 'SKILL.md');
+    const skillPaths = readdirSync(join(root, 'skills'))
+        .map((name) => join(root, 'skills', name, 'SKILL.md'))
+        .filter((path) => existsSync(path));
     const changelogPath = join(root, 'CHANGELOG.md');
 
     const pkgContent = readFileSync(pkgPath, 'utf8');
@@ -70,7 +72,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.stdout.write(`Bumping ${currentVersion} → ${newVersion}\n`);
 
     writeFileSync(pkgPath, updatePackageJson(pkgContent, newVersion));
-    writeFileSync(skillPath, updateSkillMd(readFileSync(skillPath, 'utf8'), newVersion));
+    for (const skillPath of skillPaths) {
+        writeFileSync(skillPath, updateSkillMd(readFileSync(skillPath, 'utf8'), newVersion));
+    }
     writeFileSync(changelogPath, updateChangelog(readFileSync(changelogPath, 'utf8'), newVersion));
 
     const branch = `release/v${newVersion}`;
