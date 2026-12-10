@@ -116,6 +116,38 @@ function Invoke-ImagePrune([string]$Target, [string[]]$Command, [string[]]$Prune
     Add-Result 'image-prune' $Target 'done' $line (ConvertFrom-DockerSize $line)
 }
 
+function Invoke-VhdCompaction([string]$Path, [bool]$UseHyperV) {
+    if ($UseHyperV) {
+        Optimize-VHD -Path $Path -Mode Full
+        return
+    }
+    $diskpartScript = New-TemporaryFile
+    try {
+        @(
+            "select vdisk file=`"$Path`""
+            'attach vdisk readonly'
+            'compact vdisk'
+            'detach vdisk'
+        ) | Set-Content -LiteralPath $diskpartScript -Encoding ascii
+        $out = (& diskpart.exe /s $diskpartScript 2>&1) -join "`n"
+        if ($LASTEXITCODE) { throw "diskpart failed: $out" }
+    } finally {
+        Remove-Item -LiteralPath $diskpartScript -ErrorAction SilentlyContinue
+    }
+}
+
+# The programs (by parent process) whose wsl.exe processes are attached to a distro, such as Code.exe.
+function Get-WslClient([string]$Name) {
+    $pattern = "(-d|--distribution)\s+`"?$([regex]::Escape($Name))`"?(\s|$)"
+    Get-CimInstance Win32_Process -Filter "Name='wsl.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.CommandLine -match $pattern } |
+        ForEach-Object {
+            $parent = Get-CimInstance Win32_Process -Filter "ProcessId=$($_.ParentProcessId)" -ErrorAction SilentlyContinue
+            if ($parent -and $parent.Name -ne 'wsl.exe') { $parent.Name }
+        } |
+        Sort-Object -Unique
+}
+
 # The docker server's OS type, or $null if no engine answers through this command.
 function Get-EngineOsType([string[]]$Command) {
     $exe = $Command[0]
@@ -191,34 +223,37 @@ if ($CompactWsl) {
             $trim = (& wsl.exe --distribution $d.Name --user root --exec fstrim --all --verbose 2>&1) -join ' '
             Write-Verbose "fstrim in $($d.Name): $trim"
         }
-        & wsl.exe --shutdown
-        $deadline = (Get-Date).AddSeconds(60)
-        while ((& wsl.exe --list --running --quiet 2>$null | Where-Object { $_.Trim() }) -and (Get-Date) -lt $deadline) {
-            Start-Sleep -Seconds 2
-        }
         $useHyperV = [bool](Get-Command Optimize-VHD -ErrorAction SilentlyContinue)
+        $attempts = 5
         foreach ($d in $targets) {
             $before = (Get-Item -LiteralPath $d.Vhd).Length
-            try {
-                if ($useHyperV) {
-                    Optimize-VHD -Path $d.Vhd -Mode Full
-                } else {
-                    $script = New-TemporaryFile
-                    @(
-                        "select vdisk file=`"$($d.Vhd)`""
-                        'attach vdisk readonly'
-                        'compact vdisk'
-                        'detach vdisk'
-                    ) | Set-Content -LiteralPath $script -Encoding ascii
-                    $out = (& diskpart.exe /s $script 2>&1) -join "`n"
-                    Remove-Item -LiteralPath $script
-                    if ($LASTEXITCODE) { throw "diskpart failed: $out" }
+            for ($attempt = 1; $attempt -le $attempts; $attempt++) {
+                # Clients such as VS Code's Remote - WSL restart a distro within seconds of wsl --shutdown, and
+                # wsl --terminate doesn't reliably release the disk image. So shut WSL down and start compacting at
+                # once, with no wait in between: while the compaction holds the disk image, WSL can't reopen it.
+                & wsl.exe --shutdown
+                try {
+                    Invoke-VhdCompaction $d.Vhd $useHyperV
+                    $after = (Get-Item -LiteralPath $d.Vhd).Length
+                    $how = if ($useHyperV) { 'Optimize-VHD' } else { 'diskpart' }
+                    $detail = "{0}: {1:N1} GB -> {2:N1} GB" -f $how, ($before / 1GB), ($after / 1GB)
+                    if ($attempt -gt 1) { $detail += " (attempt $attempt)" }
+                    Add-Result 'compact' "wsl:$($d.Name)" 'done' $detail ($before - $after)
+                    break
+                } catch {
+                    $inUse = "$_" -match '0x80070020|being used by another process'
+                    if ($inUse -and $attempt -lt $attempts) {
+                        Write-Verbose "$($d.Name): disk image in use, attempt $attempt of $attempts"
+                        Start-Sleep -Seconds 1
+                        continue
+                    }
+                    $detail = "$_"
+                    if ($inUse) {
+                        $clients = Get-WslClient $d.Name
+                        if ($clients) { $detail += " The distro was restarted by: $($clients -join ', '). Close them and run -CompactWsl again." }
+                    }
+                    Add-Result 'compact' "wsl:$($d.Name)" 'failed' $detail
                 }
-                $after = (Get-Item -LiteralPath $d.Vhd).Length
-                $how = if ($useHyperV) { 'Optimize-VHD' } else { 'diskpart' }
-                Add-Result 'compact' "wsl:$($d.Name)" 'done' ("{0}: {1:N1} GB -> {2:N1} GB" -f $how, ($before / 1GB), ($after / 1GB)) ($before - $after)
-            } catch {
-                Add-Result 'compact' "wsl:$($d.Name)" 'failed' "$_"
             }
         }
     } elseif ($targets) {

@@ -52,6 +52,7 @@ The prunes remove only dangling images by default. Running containers, including
 - `wsl --shutdown` stops every distro, every devcontainer in them, and any terminal or editor attached to them. Tell the user, and get a yes, before running `-CompactWsl`.
 - It needs an elevated PowerShell 7. If the agent isn't elevated, the step is skipped. Ask the user to run it themselves from an elevated prompt, or start it with `Start-Process pwsh -Verb RunAs -ArgumentList '-NoProfile','-File','<script>','-CompactWsl','-Confirm:$false'`, which shows them a UAC prompt.
 - Run the prunes first, so the space they free inside the distro is released by the compaction.
+- Clients such as VS Code's Remote - WSL windows restart a distro within seconds of `wsl --shutdown`, which locks its disk image (`0x80070020`, "being used by another process"). The script shuts WSL down immediately before compacting each disk image and retries up to five times. If it still fails, it names the programs that restarted the distro: ask the user to close them and run `-CompactWsl` again.
 
 ## 4. Report
 
