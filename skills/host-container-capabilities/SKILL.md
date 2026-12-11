@@ -3,7 +3,7 @@ name: host-container-capabilities
 description: Find out which container engines this host has (a Windows engine for Windows containers, a Linux engine such as Docker, Podman or a WSL distro's own Docker, both, or neither) and route container work to a local engine or to CI. Use before any docker or podman command, before building or testing an image, before running Linux tools such as shellcheck or actionlint in a container, or when asked whether this machine can run Linux or Windows containers.
 license: MIT
 metadata:
-  version: "0.10.0"
+  version: "0.11.0"
   repository: https://github.com/kothar-hq/host-container-capabilities
 ---
 
@@ -119,7 +119,7 @@ docker ps -aq --filter label=<policy.sessionLabelKey>=<tag> | xargs -r docker rm
 docker images -q --filter label=<policy.sessionLabelKey>=<tag> | xargs -r docker rmi
 ```
 
-Never `docker system prune`, `docker image prune` or `docker builder prune` on a shared host.
+Never `docker system prune`, `docker image prune` or `docker builder prune` on a shared host. When the user asks to free disk space taken by images or WSL disk images, use the host-container-cleanup skill.
 
 ## 5. When an engine is missing
 

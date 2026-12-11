@@ -1,25 +1,30 @@
 #!/usr/bin/env node
-// Installs the host-container-capabilities skill from this package into a project's (or the user's) skills directory.
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+// Installs the skills in this package into a project's (or the user's) skills directory.
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const skillName = 'host-container-capabilities';
-const skillSource = join(packageRoot, 'skills', skillName);
+const skillsRoot = join(packageRoot, 'skills');
+const skillSource = join(skillsRoot, skillName);
+const skillNames = readdirSync(skillsRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && existsSync(join(skillsRoot, entry.name, 'SKILL.md')))
+    .map((entry) => entry.name);
 
 const usage = `Usage: ${skillName} <command> [options]
 
 Commands:
-  install          Copy the skill into .claude/skills/${skillName} in the current directory
-  path             Print the directory of the skill inside this package
+  install          Copy the skills (${skillNames.join(', ')}) into .claude/skills in the current directory
+  path             Print the directory of the ${skillName} skill inside this package
   version          Print the package version
 
 Options for install:
   --global         Install into ~/.claude/skills instead of the current directory
-  --dir <path>     Install into <path>/${skillName} instead (for other agents' skills directories)
-  --force          Replace an existing copy
+  --dir <path>     Install into <path>/<skill> instead (for other agents' skills directories)
+  --skill <name>   Install only this skill (repeatable). Default: all of them
+  --force          Replace existing copies
 `;
 
 function fail(message) {
@@ -30,6 +35,7 @@ function fail(message) {
 function install(args) {
     let target = join(process.cwd(), '.claude', 'skills');
     let force = false;
+    const selected = [];
     for (let i = 0; i < args.length; i++) {
         const arg = args[i];
         if (arg === '--global') {
@@ -40,18 +46,26 @@ function install(args) {
             target = resolve(dir);
         } else if (arg === '--force') {
             force = true;
+        } else if (arg === '--skill') {
+            const name = args[++i];
+            if (!name) fail('--skill needs a skill name');
+            if (!skillNames.includes(name)) fail(`unknown skill '${name}'. Skills: ${skillNames.join(', ')}`);
+            selected.push(name);
         } else {
             fail(`unknown option '${arg}'`);
         }
     }
-    const destination = join(target, skillName);
-    if (existsSync(destination)) {
-        if (!force) fail(`${destination} already exists. Pass --force to replace it.`);
-        rmSync(destination, { recursive: true });
+    const destinations = (selected.length ? selected : skillNames).map((name) => [name, join(target, name)]);
+    const existing = destinations.filter(([, destination]) => existsSync(destination));
+    if (existing.length && !force) {
+        fail(`${existing.map(([, destination]) => destination).join(', ')} already exists. Pass --force to replace it.`);
     }
     mkdirSync(target, { recursive: true });
-    cpSync(skillSource, destination, { recursive: true });
-    process.stdout.write(`Installed ${skillName} to ${destination}\n`);
+    for (const [name, destination] of destinations) {
+        if (existsSync(destination)) rmSync(destination, { recursive: true });
+        cpSync(join(skillsRoot, name), destination, { recursive: true });
+        process.stdout.write(`Installed ${name} to ${destination}\n`);
+    }
 }
 
 const [command, ...rest] = process.argv.slice(2);

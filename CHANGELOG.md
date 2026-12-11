@@ -2,8 +2,13 @@
 
 Versions follow [semantic versioning](https://semver.org). The probe report has its own `schemaVersion`.
 
-## Unreleased
+## 0.11.0
 
+- New skill, `host-container-cleanup`, with `Invoke-HostContainerCleanup.ps1`: prunes dangling images on the Windows engine and in each WSL distro's own Docker, and trims and compacts WSL disk images. Each step is skipped, with the reason, when its engine, disk image or elevation is missing. It asks before every change and supports `-WhatIf`. Compaction shuts WSL down immediately before each disk image and retries when a client such as VS Code's Remote - WSL has restarted the distro.
+- The installer installs every skill in the package, or only those named with `--skill <name>`. `bump-version` updates the version in every `SKILL.md`.
+- The repo's own `bump-version` skill is marked `metadata.internal`, so `npx skills add` doesn't offer it.
+- The README shows how to pick skills with `npx skills add --skill`/`--all` and `npx skills sync --exclude`.
+- host-container-capabilities points to the cleanup skill when the user asks to free disk space.
 - The skill's actionlint example adds `--userns=keep-id` for a rootless Podman and `:ro,Z` on SELinux hosts. The old example failed with `permission denied` on Fedora. Verified on Fedora 44 with rootless Podman and SELinux enforcing, from a Fedora container that has Podman but no podman-docker shim.
 
 ## 0.10.0

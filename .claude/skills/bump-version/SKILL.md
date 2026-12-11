@@ -1,6 +1,6 @@
 ---
 name: bump-version
-description: Bump the package version in all three canonical places (package.json, SKILL.md, CHANGELOG.md) and create a release branch. Load before starting any release or version-increment work.
+description: Bump the package version in package.json, every skills/*/SKILL.md and CHANGELOG.md, and create a release branch. Load before starting any release or version-increment work.
 metadata:
   internal: true
 ---
@@ -23,17 +23,17 @@ Run `node scripts/bump-version.mjs <type>` from the repo root to increment the v
 | File | What changes |
 | --- | --- |
 | `package.json` | `version` field |
-| `skills/host-container-capabilities/SKILL.md` | `metadata.version` in frontmatter |
-| `CHANGELOG.md` | Adds a `## X.Y.Z` stub at the top with a `<!-- TODO: add release notes -->` placeholder |
+| `skills/*/SKILL.md` | `metadata.version` in each skill's frontmatter |
+| `CHANGELOG.md` | Adds a `## X.Y.Z` stub, with a `<!-- TODO: add release notes -->` placeholder, above the newest released version (below `## Unreleased`) |
 
-It also creates and checks out a `release/vX.Y.Z` branch.
+It also creates and checks out a `release/vX.Y.Z` branch from the current commit. To bump an existing pull request instead, run it on that PR's branch, commit on the release branch, then switch back and `git merge --ff-only release/vX.Y.Z` and delete the release branch.
 
 The script refuses to run with uncommitted changes in the working tree.
 
 ## After running
 
-1. Fill in the `<!-- TODO: add release notes -->` placeholder in `CHANGELOG.md` with bullet points describing what changed.
-2. Run `npm test` to verify all three files agree on the version.
-3. `git add package.json skills/host-container-capabilities/SKILL.md CHANGELOG.md`
+1. In `CHANGELOG.md`, move the bullets under `## Unreleased` into the new `## X.Y.Z` section, replacing the `<!-- TODO: add release notes -->` placeholder, and remove the empty `## Unreleased` heading. The release workflow takes its notes from the `## X.Y.Z` section only.
+2. Run `npm test` to verify the package, every skill and the changelog agree on the version.
+3. `git add package.json skills/*/SKILL.md CHANGELOG.md`
 4. Commit with the message `Bump version to X.Y.Z`.
 5. Push and open a PR.
