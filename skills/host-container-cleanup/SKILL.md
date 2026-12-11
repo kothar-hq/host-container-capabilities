@@ -3,7 +3,7 @@ name: host-container-cleanup
 description: Free disk space used by containers on a Windows host, when the user asks for it - prune dangling images on the Windows engine and inside WSL distros' own Docker, and compact WSL disk images (ext4.vhdx). Use when the user says the disk is full and Docker, ProgramData\docker or a WSL ext4.vhdx is the cause, or asks to prune images or compact WSL. Not for cleaning up what an agent created during a task; that is section 4 of host-container-capabilities.
 license: MIT
 metadata:
-  version: "0.9.1"
+  version: "0.10.0"
   repository: https://github.com/kothar-hq/host-container-capabilities
 ---
 
