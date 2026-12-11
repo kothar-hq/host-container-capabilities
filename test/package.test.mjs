@@ -24,6 +24,18 @@ test('the skills, the package and the changelog agree on the version', () => {
         assert.match(text, new RegExp(`^---\\r?\\nname: ${other}\\r?\\n`), `${other}/SKILL.md is named after its directory`);
         assert.equal(text.match(/^ {2}version: "([^"]+)"$/m)?.[1], pkg.version, `${other}/SKILL.md version`);
     }
+test('the skill has the frontmatter the skills CLI requires: a name and a description', () => {
+    assert.match(skill, /^description: \S/m);
+});
+
+test('the repo-only skills are hidden from the skills CLI', () => {
+    const dev = readFileSync(join(root, '.claude', 'skills', 'bump-version', 'SKILL.md'), 'utf8');
+    assert.match(dev, /^metadata:\r?\n {2}internal: true\r?$/m);
+});
+
+test('the skill, the package and the changelog agree on the version', () => {
+    const skillVersion = skill.match(/^ {2}version: "([^"]+)"$/m)?.[1];
+    assert.equal(skillVersion, pkg.version);
     const changelog = readFileSync(join(root, 'CHANGELOG.md'), 'utf8');
     assert.ok(changelog.includes(`## ${pkg.version}`), `CHANGELOG.md has no "## ${pkg.version}" section`);
 });

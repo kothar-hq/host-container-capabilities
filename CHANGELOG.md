@@ -9,6 +9,14 @@ Versions follow [semantic versioning](https://semver.org). The probe report has 
 - The repo's own `bump-version` skill is marked `metadata.internal`, so `npx skills add` doesn't offer it.
 - The README shows how to pick skills with `npx skills add --skill`/`--all` and `npx skills sync --exclude`.
 - host-container-capabilities points to the cleanup skill when the user asks to free disk space.
+- The skill's actionlint example adds `--userns=keep-id` for a rootless Podman and `:ro,Z` on SELinux hosts. The old example failed with `permission denied` on Fedora. Verified on Fedora 44 with rootless Podman and SELinux enforcing, from a Fedora container that has Podman but no podman-docker shim.
+
+## 0.10.0
+
+- Podman as a Linux engine (kind `podman`, and a `"linuxEngine": "podman"` override): tried after Docker, read with Podman's own `info` fields, and reported as `podman` where `docker` is the podman-docker shim.
+- `linuxEngine.rootless` and `linuxEngine.selinux`, and the user and mount flags they call for.
+- A `linuxEngine.reason` of `socket permission denied` when Docker is there but the user can't use its socket, and `no docker or podman CLI is installed` when there is no CLI.
+- A Windows engine behind the docker CLI's current context fills in `windowsEngine` from Linux and macOS.
 
 ## 0.9.1
 
