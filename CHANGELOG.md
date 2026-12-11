@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org). The probe report has its own `schemaVersion`.
 
-## Unreleased
+## 0.11.0
 
 - New skill, `host-container-cleanup`, with `Invoke-HostContainerCleanup.ps1`: prunes dangling images on the Windows engine and in each WSL distro's own Docker, and trims and compacts WSL disk images. Each step is skipped, with the reason, when its engine, disk image or elevation is missing. It asks before every change and supports `-WhatIf`. Compaction shuts WSL down immediately before each disk image and retries when a client such as VS Code's Remote - WSL has restarted the distro.
 - The installer installs every skill in the package, or only those named with `--skill <name>`. `bump-version` updates the version in every `SKILL.md`.
